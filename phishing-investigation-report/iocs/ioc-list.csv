@@ -1,0 +1,11 @@
+type,indicator,confidence,source,description,date_identified,status
+domain,company-helpdesk[.]net,High,URLScan/VirusTotal,Lookalike phishing domain,1/15/2024,Blocked
+ip,185.220.xxx.xxx,High,VirusTotal/MISP,Phishing kit hosting server,1/15/2024,Blocked
+url,hxxps://company-helpdesk[.]net/secure/login,High,Manual Analysis,Credential harvesting page,1/15/2024,Blocked
+email,it-support@company-helpdesk[.]net,High,Header Analysis,Phishing sender address,1/15/2024,Blocked
+url,hxxps://185.220.xxx.xxx/collect.php,High,Proxy Logs,Credential collection endpoint,1/15/2024,Blocked
+url,hxxps://185.220.xxx.xxx/payload.ps1,High,CrowdStrike,PowerShell payload delivery,1/15/2024,Blocked
+hash_md5,d41d8cd98f00b204e9800998[REDACTED],Medium,CrowdStrike,Suspicious DLL,1/15/2024,Under Analysis
+domain,malicious-relay[.]ru,High,Header Analysis,Email relay domain,1/15/2024,Blocked
+ip,45.xxx.xxx.xxx,Medium,MISP,Related infrastructure,1/15/2024,Monitoring
+domain,company-helpdesk[.]org,Medium,URLScan,Related lookalike domain,1/15/2024,Monitoring

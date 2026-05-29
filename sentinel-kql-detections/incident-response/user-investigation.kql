@@ -1,0 +1,64 @@
+# Incident Response — User Investigation Queries
+
+## Use when investigating a potentially compromised user account.
+## Run in order for a complete picture.
+
+## Step 1 — Recent Sign-in History
+```kql
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where UserPrincipalName == "TARGET_USER@domain.com"
+| project TimeGenerated, IPAddress, Location, AppDisplayName,
+          ResultType, ResultDescription, RiskLevelDuringSignIn,
+          DeviceDetail, AuthenticationDetails
+| order by TimeGenerated desc
+```
+
+## Step 2 — MFA Failures or Bypasses
+```kql
+SigninLogs
+| where TimeGenerated > ago(24h)
+| where UserPrincipalName == "TARGET_USER@domain.com"
+| where AuthenticationRequirement == "multiFactorAuthentication"
+| where ResultType != 0
+| project TimeGenerated, IPAddress, Location, ResultDescription,
+          AuthenticationDetails, RiskLevelDuringSignIn
+```
+
+## Step 3 — Mailbox Access and Rules
+```kql
+OfficeActivity
+| where TimeGenerated > ago(24h)
+| where UserId == "TARGET_USER@domain.com"
+| where Operation in ("New-InboxRule", "Set-InboxRule", "UpdateInboxRules",
+                      "MailItemsAccessed", "Send")
+| project TimeGenerated, Operation, Parameters, ClientIP
+```
+
+## Step 4 — Azure AD Role Changes
+```kql
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where TargetResources has "TARGET_USER"
+| where OperationName in ("Add member to role", "Add user", 
+                           "Reset user password", "Update user")
+| project TimeGenerated, OperationName, InitiatedBy, Result, TargetResources
+```
+
+## Step 5 — Full User Timeline (Combine all sources)
+```kql
+let targetUser = "TARGET_USER@domain.com";
+let startTime = ago(24h);
+
+union
+(SigninLogs | where TimeGenerated > startTime | where UserPrincipalName == targetUser
+ | extend Activity = "Login", Details = strcat(Location, " - ", tostring(ResultType))
+ | project TimeGenerated, Activity, Details, Source = "SigninLogs"),
+(OfficeActivity | where TimeGenerated > startTime | where UserId == targetUser
+ | extend Activity = Operation, Details = tostring(Parameters)
+ | project TimeGenerated, Activity, Details, Source = "OfficeActivity"),
+(DeviceEvents | where TimeGenerated > startTime | where AccountName has split(targetUser, "@")[0]
+ | extend Activity = ActionType, Details = FileName
+ | project TimeGenerated, Activity, Details, Source = "DeviceEvents")
+| order by TimeGenerated desc
+```
